@@ -59,9 +59,10 @@ If you start the game **without** `watch.bat`, it simply runs in Japanese (no do
 
 ### Automatic (recommended)
 
-Run **`autostart-on.bat`** once. The watcher then starts hidden every time you sign in to Windows, so you
-only have to open the game. It only polls for the game once per second and copies a file at launch and at
-exit. Its messages go to `watch.log`. To turn it off: **`autostart-off.bat`**.
+Run **`autostart-on.bat`** once (Windows asks for administrator rights). It registers a Windows event that
+starts the watcher, hidden, **every time the game starts**, and the watcher quits when the game closes.
+Nothing of this patch runs the rest of the time. From then on you just open the game as usual (DMM, etc.).
+Messages go to `watch.log`. To undo it: **`autostart-off.bat`**.
 
 ## Uninstall / go back to Japanese
 

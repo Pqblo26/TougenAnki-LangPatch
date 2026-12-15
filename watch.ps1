@@ -5,14 +5,16 @@
 # and put the original back when the game closes.
 # Start this BEFORE the game and leave the window open (Ctrl+C to quit),
 # or run autostart-on.bat once so it starts hidden with Windows (messages go to watch.log).
-param([switch]$Hidden)
+param([switch]$Hidden, [switch]$Once)   # -Once: quit when the game closes (used when Windows starts it with the game)
 $ErrorActionPreference = "SilentlyContinue"
 $root   = $PSScriptRoot
 $logOut = Join-Path $root "watch.log"
 function Say { $line = ($args -join " "); if ($Hidden) { Add-Content -Path $logOut -Value ((Get-Date -Format "yyyy-MM-dd ") + $line) -Encoding UTF8 } else { Write-Host $line } }
 # Only one watcher at a time (e.g. the hidden one plus watch.bat)
-$mutex = New-Object System.Threading.Mutex($false, "TougenAnkiLangPatchWatcher")
-if (-not $mutex.WaitOne(0)) { if (-not $Hidden) { Say "The watcher is already running (autostart). Nothing to do."; Start-Sleep 5 }; exit 0 }
+# (Global: the copy started with the game runs as SYSTEM, in another session)
+$first = $false
+try { $mutex = New-Object System.Threading.Mutex($false, "Global\TougenAnkiLangPatchWatcher"); $first = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $first = $true } catch { $first = $false }
+if (-not $first) { if (-not $Hidden) { Say "The watcher is already running (autostart). Nothing to do."; Start-Sleep 5 }; exit 0 }
 if ($Hidden -and (Test-Path $logOut) -and (Get-Item $logOut).Length -gt 200KB) { Remove-Item $logOut }
 $cfg    = Get-Content (Join-Path $root "config.json") -Raw | ConvertFrom-Json
 if (-not $cfg) { Say "Run setup.bat first."; if (-not $Hidden) { Read-Host }; exit 1 }
@@ -20,7 +22,7 @@ $bundle = "gamedata@table.standalonewindows64.assets"
 $dest   = Join-Path $cfg.GameDir "Tougenanki_Data\StreamingAssets\patches\data\$bundle"
 $orig   = Join-Path $root "work\original.assets"
 $pat    = Join-Path $root "work\patched.assets"
-$log    = "$env:USERPROFILE\AppData\LocalLow\Com2us\Tougenanki\Player.log"
+$log    = if ($cfg.LogPath) { $cfg.LogPath } else { "$env:USERPROFILE\AppData\LocalLow\Com2us\Tougenanki\Player.log" }
 $trigger = "Patch Status Changed. Checksum"
 
 # No hashes on purpose (Get-FileHash fails on some PCs): copy, then check the date (Copy-Item keeps it).
@@ -30,6 +32,7 @@ function Put($src, $msg) {
   catch { Say (Get-Date -Format HH:mm:ss) "ERROR copying:" $_.Exception.Message }
 }
 
+$startedAt = Get-Date
 $running = $false; $done = $false; $updated = $false; $pos = 0L; $tail = ""
 Say "Watching ($($cfg.Lang)). Start the game whenever you want."
 if (Test-Path $dest) { Put $orig "Original in place (game closed)." }
@@ -46,8 +49,10 @@ while ($true) {
         else { & powershell -NoProfile -ExecutionPolicy Bypass -File $setup -Auto }
         Say "Rebuilt. Next launch will be translated."
       } else { Put $orig "Original restored." }
+      if ($Once) { exit 0 }
     }
     $done = $false; $updated = $false
+    if ($Once -and ((Get-Date) - $startedAt).TotalSeconds -gt 120) { exit 0 }   # started with the game but it is gone
     Start-Sleep -Milliseconds 1000; continue   # the game needs ~30 s to reach the check, so 1 s is plenty
   }
   if (-not $running) {

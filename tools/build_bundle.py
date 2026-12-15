@@ -17,6 +17,8 @@ import argparse, json, os, re, sys, warnings
 
 warnings.filterwarnings("ignore")  # UnityPy warns about the stripped Unity version
 
+# setup.ps1 installs UnityPy next to the scripts, in ..\pylib
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pylib"))
 try:
     import UnityPy
 except ImportError:

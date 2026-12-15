@@ -58,9 +58,10 @@ Si abres el juego **sin** `watch.bat`, simplemente sale en japonés (sin descarg
 
 ### Automático (recomendado)
 
-Ejecuta **`autostart-on.bat`** una vez. A partir de ahí el vigilante arranca oculto cada vez que inicias
-sesión en Windows y solo tienes que abrir el juego. Solo comprueba una vez por segundo si el juego está abierto
-y copia un archivo al arrancar y al cerrar. Sus mensajes van a `watch.log`. Para quitarlo: **`autostart-off.bat`**.
+Ejecuta **`autostart-on.bat`** una vez (Windows pedirá permisos de administrador). Registra un evento de Windows
+que lanza el vigilante, oculto, **cada vez que se abre el juego**, y el vigilante se cierra cuando cierras el juego.
+El resto del tiempo no se ejecuta nada del parche. A partir de ahí solo tienes que abrir el juego como siempre
+(desde DMM, etc.). Los mensajes van a `watch.log`. Para quitarlo: **`autostart-off.bat`**.
 
 ## Desinstalar / volver al japonés
 

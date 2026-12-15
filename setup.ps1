@@ -50,15 +50,25 @@ Write-Host "Language: $Lang (missing texts: $Fallback)"
 # 3. Game must be closed
 if (Get-Process | Where-Object { $_.ProcessName -match "^tougenanki$" }) { throw "Close the game first." }
 
-# 4. Python + UnityPy
-$py = $null
-foreach ($c in @(@("py","-3"), @("python"))) {
-  try { & $c[0] $c[1..9] --version *> $null; if ($LASTEXITCODE -eq 0) { $py = $c; break } } catch {}
+# 4. Python + UnityPy (UnityPy goes into .\pylib so the watcher can rebuild even when Windows starts it)
+$pylib = Join-Path $root "pylib"
+$pyExe = Get-Cfg "PythonExe" $null
+if (-not ($pyExe -and (Test-Path $pyExe))) {
+  $pyExe = $null
+  foreach ($c in @(@("py","-3"), @("python"))) {
+    try { $p = & $c[0] $c[1..9] -c "import sys; print(sys.executable)" 2>$null; if ($LASTEXITCODE -eq 0 -and $p -and (Test-Path $p)) { $pyExe = "$p".Trim(); break } } catch {}
+  }
 }
-if (-not $py) { throw "Python 3 not found. Install it from https://www.python.org/downloads/ (tick 'Add python.exe to PATH') and run this again." }
-function Py { & $py[0] $py[1..9] @args }
-Py -c "import UnityPy" 2>$null
-if ($LASTEXITCODE -ne 0) { Write-Host "Installing UnityPy..."; Py -m pip install --user UnityPy; if ($LASTEXITCODE -ne 0) { throw "pip install UnityPy failed." } }
+if (-not $pyExe) { throw "Python 3 not found. Install it from https://www.python.org/downloads/ (tick 'Add python.exe to PATH') and run this again." }
+function Py { & $pyExe @args }
+Py -c "import sys; sys.path.insert(0, r'$pylib'); import UnityPy" 2>$null
+if ($LASTEXITCODE -ne 0) {
+  Write-Host "Installing UnityPy into $pylib ..."
+  Py -m pip install --upgrade --target $pylib UnityPy
+  if ($LASTEXITCODE -ne 0) { throw "pip install UnityPy failed." }
+}
+$LogPath = Get-Cfg "LogPath" $null
+if (-not $LogPath) { $LogPath = "$env:USERPROFILE\AppData\LocalLow\Com2us\Tougenanki\Player.log" }
 
 # 5. Copy the game's current (original) bundle and build the patched one
 $sa  = Join-Path $GameDir "Tougenanki_Data\StreamingAssets"
@@ -76,5 +86,5 @@ if ($LASTEXITCODE -ne 0) {
 Move-Item (Join-Path $work "original.new") (Join-Path $work "original.assets") -Force -ErrorAction Stop
 Move-Item (Join-Path $work "patched.new")  (Join-Path $work "patched.assets") -Force -ErrorAction Stop
 
-[pscustomobject]@{ GameDir = $GameDir; Lang = $Lang; Fallback = $Fallback; Overrides = $Overrides } | ConvertTo-Json | Set-Content $cfgF -Encoding UTF8
-Write-Host "Done. From now on start watch.bat before the game."
+[pscustomobject]@{ GameDir = $GameDir; Lang = $Lang; Fallback = $Fallback; Overrides = $Overrides; PythonExe = $pyExe; LogPath = $LogPath } | ConvertTo-Json | Set-Content $cfgF -Encoding UTF8
+Write-Host "Done. Now run autostart-on.bat once (or start watch.bat before the game every time)."

@@ -4,3 +4,4 @@ config.json
 *.es
 __pycache__/
 watch.log
+pylib/
