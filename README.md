@@ -64,6 +64,26 @@ starts the watcher, hidden, **every time the game starts**, and the watcher quit
 Nothing of this patch runs the rest of the time. From then on you just open the game as usual (DMM, etc.).
 Messages go to `watch.log`. To undo it: **`autostart-off.bat`**.
 
+## Skins (optional)
+
+Swap the look of a character for another of the game's models: another version of the same character
+(e.g. Shiki [Rakshasa Academy] → Shiki [Enki]), one of their costumes, or one of the story/unreleased models.
+It only changes, in the same table bundle, which 3D model each character or costume loads, so it rides on the
+same watcher. **Only you see it**: the server and other players still see your real character and costume.
+
+1. Close the game. Open `skins_list.txt` (created by `setup.bat`) to see the model names of each character.
+2. Edit **`skins.txt`**, one line per swap: `model you have = model you want to see`, for example
+   ```
+   pc_oni_shiki01 = pc_oni_shiki03
+   pc_momo_yomogi01 = pc_momo_yomogi01_costume01 icons
+   ```
+   Add `icons` to swap the character icons too (only when the target is a character or costume with its own icons).
+3. Run **`skins.bat`**, then start the game as usual.
+
+To undo: remove the line (or put `#` in front) and run `skins.bat` again, or run **`remove-skins.bat`** to drop
+them all. After a game update, `setup` (run by the watcher) puts your skins back automatically.
+Swapping to another character works but their skill animations may look odd.
+
 ## Uninstall / go back to Japanese
 
 Close the game and run **`restore.bat`**, then delete this folder. If anything goes wrong, the game itself

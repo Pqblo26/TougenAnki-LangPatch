@@ -63,6 +63,26 @@ que lanza el vigilante, oculto, **cada vez que se abre el juego**, y el vigilant
 El resto del tiempo no se ejecuta nada del parche. A partir de ahí solo tienes que abrir el juego como siempre
 (desde DMM, etc.). Los mensajes van a `watch.log`. Para quitarlo: **`autostart-off.bat`**.
 
+## Skins (opcional)
+
+Cambia el aspecto de un personaje por otro modelo del juego: otra versión del mismo personaje
+(p. ej. Shiki [Academia Ráksasa] → Shiki [Enki]), uno de sus trajes o un modelo de la historia o sin publicar.
+Solo cambia, en el mismo archivo de tablas, qué modelo 3D carga cada personaje o traje, así que funciona con el
+mismo vigilante. **Solo lo ves tú**: el servidor y los demás jugadores siguen viendo tu personaje y traje reales.
+
+1. Cierra el juego. Abre `skins_list.txt` (lo crea `setup.bat`) para ver los nombres de los modelos de cada personaje.
+2. Edita **`skins.txt`**, una línea por cambio: `modelo que tienes = modelo que quieres ver`, por ejemplo
+   ```
+   pc_oni_shiki01 = pc_oni_shiki03
+   pc_momo_yomogi01 = pc_momo_yomogi01_costume01 icons
+   ```
+   Añade `icons` (o `iconos`) para cambiar también los iconos (solo si el destino es un personaje o traje con iconos propios).
+3. Ejecuta **`skins.bat`** y abre el juego como siempre.
+
+Para deshacerlo: borra la línea (o ponle `#` delante) y vuelve a ejecutar `skins.bat`, o usa **`remove-skins.bat`**
+para quitarlas todas. Tras una actualización del juego, `setup` (lo lanza el vigilante) vuelve a poner tus skins solo.
+Cambiar a otro personaje funciona, pero las animaciones de sus habilidades pueden verse raras.
+
 ## Desinstalar / volver al japonés
 
 Cierra el juego, ejecuta **`restore.bat`** y borra esta carpeta. Si algo sale mal, el propio juego vuelve a

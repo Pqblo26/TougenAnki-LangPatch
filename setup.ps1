@@ -89,6 +89,19 @@ if ($LASTEXITCODE -ne 0) {
   Remove-Item (Join-Path $work "*.new") -ErrorAction SilentlyContinue
   throw "Build failed. If it says 'already patched', run restore.bat (or open the game and accept the download) and try again."
 }
+# 6. Skins (optional, skins.txt): keep the translation-only build as work\patched_noskins.assets and put the skins on top.
+#    If it fails, the translation is kept without skins.
+$skinsPy = Join-Path $root "tools\skins.py"
+if (Test-Path $skinsPy) {
+  $noSk = Join-Path $work "patched_noskins.assets"
+  Copy-Item (Join-Path $work "patched.new") $noSk -Force
+  Py -I $skinsPy list $noSk (Join-Path $root "skins_list.txt")
+  $skinsTxt = Join-Path $root "skins.txt"
+  if (Test-Path $skinsTxt) {
+    Py -I $skinsPy apply $noSk (Join-Path $work "patched.new") $skinsTxt --size (Join-Path $work "original.new")
+    if ($LASTEXITCODE -ne 0) { Write-Host "SKINS: error (see above). Building without skins."; Copy-Item $noSk (Join-Path $work "patched.new") -Force }
+  }
+}
 Move-Item (Join-Path $work "original.new") (Join-Path $work "original.assets") -Force -ErrorAction Stop
 Move-Item (Join-Path $work "patched.new")  (Join-Path $work "patched.assets") -Force -ErrorAction Stop
 
