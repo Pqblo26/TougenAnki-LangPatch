@@ -3,3 +3,4 @@ config.json
 *.assets
 *.es
 __pycache__/
+watch.log

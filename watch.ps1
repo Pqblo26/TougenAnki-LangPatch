@@ -3,11 +3,19 @@
 # was changed. After the "Patch Status Changed. Checksum" step it does not check again, and opens the file
 # right after. So: keep the ORIGINAL file while the game checks, swap in the patched one at "Checksum",
 # and put the original back when the game closes.
-# Start this BEFORE the game and leave the window open. Ctrl+C to quit.
+# Start this BEFORE the game and leave the window open (Ctrl+C to quit),
+# or run autostart-on.bat once so it starts hidden with Windows (messages go to watch.log).
+param([switch]$Hidden)
 $ErrorActionPreference = "SilentlyContinue"
 $root   = $PSScriptRoot
+$logOut = Join-Path $root "watch.log"
+function Say { $line = ($args -join " "); if ($Hidden) { Add-Content -Path $logOut -Value ((Get-Date -Format "yyyy-MM-dd ") + $line) -Encoding UTF8 } else { Write-Host $line } }
+# Only one watcher at a time (e.g. the hidden one plus watch.bat)
+$mutex = New-Object System.Threading.Mutex($false, "TougenAnkiLangPatchWatcher")
+if (-not $mutex.WaitOne(0)) { if (-not $Hidden) { Say "The watcher is already running (autostart). Nothing to do."; Start-Sleep 5 }; exit 0 }
+if ($Hidden -and (Test-Path $logOut) -and (Get-Item $logOut).Length -gt 200KB) { Remove-Item $logOut }
 $cfg    = Get-Content (Join-Path $root "config.json") -Raw | ConvertFrom-Json
-if (-not $cfg) { Write-Host "Run setup.bat first."; Read-Host; exit 1 }
+if (-not $cfg) { Say "Run setup.bat first."; if (-not $Hidden) { Read-Host }; exit 1 }
 $bundle = "gamedata@table.standalonewindows64.assets"
 $dest   = Join-Path $cfg.GameDir "Tougenanki_Data\StreamingAssets\patches\data\$bundle"
 $orig   = Join-Path $root "work\original.assets"
@@ -18,34 +26,36 @@ $trigger = "Patch Status Changed. Checksum"
 # No hashes on purpose (Get-FileHash fails on some PCs): copy, then check the date (Copy-Item keeps it).
 function Put($src, $msg) {
   try { Copy-Item $src $dest -Force -ErrorAction Stop
-        if ((Get-Item $dest).LastWriteTime -eq (Get-Item $src).LastWriteTime) { Write-Host (Get-Date -Format HH:mm:ss.fff) $msg; return } }
-  catch { Write-Host (Get-Date -Format HH:mm:ss) "ERROR copying:" $_.Exception.Message }
+        if ((Get-Item $dest).LastWriteTime -eq (Get-Item $src).LastWriteTime) { Say (Get-Date -Format HH:mm:ss.fff) $msg; return } }
+  catch { Say (Get-Date -Format HH:mm:ss) "ERROR copying:" $_.Exception.Message }
 }
 
 $running = $false; $done = $false; $updated = $false; $pos = 0L; $tail = ""
-Write-Host "Watching ($($cfg.Lang)). Start the game whenever you want."
+Say "Watching ($($cfg.Lang)). Start the game whenever you want."
 if (Test-Path $dest) { Put $orig "Original in place (game closed)." }
 while ($true) {
   # The anti-cheat hides the game's path and start time, so look it up by name
   $proc = Get-Process | Where-Object { $_.ProcessName -match "^tougenanki$" }
   if (-not $proc) {
     if ($running) {
-      Write-Host (Get-Date -Format HH:mm:ss) "Game closed."; $running = $false; Start-Sleep 2
+      Say (Get-Date -Format HH:mm:ss) "Game closed."; $running = $false; Start-Sleep 2
       if ($updated) {
-        Write-Host "The game downloaded new texts: rebuilding the patch..."
-        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "setup.ps1") -Auto
-        Write-Host "Rebuilt. Next launch will be translated."
+        Say "The game downloaded new texts: rebuilding the patch..."
+        $setup = Join-Path $root "setup.ps1"
+        if ($Hidden) { & powershell -NoProfile -ExecutionPolicy Bypass -File $setup -Auto *>> $logOut }
+        else { & powershell -NoProfile -ExecutionPolicy Bypass -File $setup -Auto }
+        Say "Rebuilt. Next launch will be translated."
       } else { Put $orig "Original restored." }
     }
     $done = $false; $updated = $false
-    Start-Sleep -Milliseconds 300; continue
+    Start-Sleep -Milliseconds 1000; continue   # the game needs ~30 s to reach the check, so 1 s is plenty
   }
   if (-not $running) {
     # About 30 s pass before the check: plenty of time to put the original back
     $running = $true; $t0 = Get-Date; $pos = 0L; $tail = ""
-    Write-Host (Get-Date -Format HH:mm:ss) "Game detected."
+    Say (Get-Date -Format HH:mm:ss) "Game detected."
     Put $orig "Original in place."
-    Write-Host (Get-Date -Format HH:mm:ss) "Waiting for the file check..."
+    Say (Get-Date -Format HH:mm:ss) "Waiting for the file check..."
   }
   if ($done) { Start-Sleep -Milliseconds 500; continue }
   # Only the new log (written after the game started) counts
@@ -60,7 +70,7 @@ while ($true) {
   $text = $tail + $new
   if ($text -match "(Deleted existing file|Download file).*gamedata@table") { $updated = $true }   # the game is downloading new tables
   if ($text.Contains($trigger)) {
-    if ($updated) { Write-Host (Get-Date -Format HH:mm:ss) "Game update detected: this session stays in Japanese. Close the game to rebuild the patch." }
+    if ($updated) { Say (Get-Date -Format HH:mm:ss) "Game update detected: this session stays in Japanese. Close the game to rebuild the patch." }
     else { Put $pat "Translation in place." }
     $done = $true
   }

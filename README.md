@@ -57,6 +57,12 @@ Nothing is injected into the game process and no game executable is modified.
 
 If you start the game **without** `watch.bat`, it simply runs in Japanese (no download needed).
 
+### Automatic (recommended)
+
+Run **`autostart-on.bat`** once. The watcher then starts hidden every time you sign in to Windows, so you
+only have to open the game. It only polls for the game once per second and copies a file at launch and at
+exit. Its messages go to `watch.log`. To turn it off: **`autostart-off.bat`**.
+
 ## Uninstall / go back to Japanese
 
 Close the game and run **`restore.bat`**, then delete this folder. If anything goes wrong, the game itself

@@ -56,6 +56,12 @@ No se inyecta nada en el proceso del juego ni se modifica ningún ejecutable.
 
 Si abres el juego **sin** `watch.bat`, simplemente sale en japonés (sin descargas).
 
+### Automático (recomendado)
+
+Ejecuta **`autostart-on.bat`** una vez. A partir de ahí el vigilante arranca oculto cada vez que inicias
+sesión en Windows y solo tienes que abrir el juego. Solo comprueba una vez por segundo si el juego está abierto
+y copia un archivo al arrancar y al cerrar. Sus mensajes van a `watch.log`. Para quitarlo: **`autostart-off.bat`**.
+
 ## Desinstalar / volver al japonés
 
 Cierra el juego, ejecuta **`restore.bat`** y borra esta carpeta. Si algo sale mal, el propio juego vuelve a
