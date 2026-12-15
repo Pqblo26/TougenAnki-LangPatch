@@ -1,0 +1,5 @@
+work/
+config.json
+*.assets
+*.es
+__pycache__/
