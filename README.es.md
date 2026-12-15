@@ -72,7 +72,7 @@ descargar el archivo original al arrancar.
 
 | Código | Idioma | Traducido (versión 113550) |
 |---|---|---|
-| `es` | Español (España) | ~66 % |
+| `es` | Español (España) | ~66 % oficial, **~84 % con la traducción fan incluida** (todo menos la historia) |
 | `eng` | Inglés | ~75 % |
 | `fr` | Francés | ~67 % |
 | `de` | Alemán | ~77 % |
@@ -88,6 +88,13 @@ Esos se rellenan con los idiomas de respaldo. La historia está casi entera; hab
 lo menos completo. Algunos textos son imágenes, van dentro de los menús o pueden venir del servidor, y se quedan en japonés.
 
 Para ver las cifras actuales: `python tools\build_bundle.py stats work\original.assets`
+
+### Traducciones fan incluidas
+
+`translations/<idioma>/` contiene traducciones extra hechas para este proyecto. `setup` las usa solas cuando
+eliges ese idioma. Ahora mismo: **español** (`translations/es`, ~5.200 textos: interfaz, habilidades, objetos,
+misiones, tienda, eventos y tutoriales; la historia no está) y su `glossary.tsv` con nombres y términos.
+Se aceptan correcciones e idiomas nuevos como pull request con el mismo formato (ver abajo).
 
 ### Elegir el respaldo
 

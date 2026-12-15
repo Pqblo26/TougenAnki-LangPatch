@@ -1,0 +1,10 @@
+{
+ "assist_raid_bot_type_name_attack": "Especialista en ataque",
+ "assist_raid_bot_type_name_support": "Especialista en apoyo",
+ "assist_raid_bot_type_name_healer": "Especialista en curación",
+ "strategy_guide_desc_601010": "Cuando el Gigante de Sangre acumula 5 de <style=\"debuff\">Furia</style>, usa una habilidad potente.\nUsa <color=#FFD75B>habilidades de Inferno</color> para reducir su <style=\"debuff\">Furia</style>.",
+ "strategy_guide_desc_601020": "Cuando el Gigante de Sangre acumula 4 de <style=\"debuff\">Furia</style>, usa una habilidad potente.\nUsa <color=#FFD75B>habilidades de Inferno</color> para reducir su <style=\"debuff\">Furia</style>.",
+ "strategy_guide_desc_601030": "Cuando el Gigante de Sangre acumula 3 de <style=\"debuff\">Furia</style>, usa una habilidad potente.\nUsa <color=#FFD75B>habilidades de Inferno</color> para reducir su <style=\"debuff\">Furia</style>.",
+ "assist_raid_strategy_guide": "Estrategia: medidor de Furia",
+ "assist_raid_strategy_guide_1": "Estrategia: habilidades de Inferno"
+}

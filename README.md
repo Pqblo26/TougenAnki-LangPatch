@@ -73,7 +73,7 @@ downloads the original file again when it starts.
 
 | Code | Language | Translated (version 113550) |
 |---|---|---|
-| `es` | Spanish (Spain) | ~66 % |
+| `es` | Spanish (Spain) | ~66 % official, **~84 % with the fan translation included** (everything but the story) |
 | `eng` | English | ~75 % |
 | `fr` | French | ~67 % |
 | `de` | German | ~77 % |
@@ -89,6 +89,13 @@ Those are filled with the fallback languages. Story texts are almost fully trans
 shop are the least complete. Some texts are images, are built into the menus or may come from the server, so they stay in Japanese.
 
 To see the current numbers: `python tools\build_bundle.py stats work\original.assets`
+
+### Fan translations included
+
+`translations/<language>/` holds extra translations made for this project. `setup` uses them automatically
+when you pick that language. Right now: **Spanish** (`translations/es`, ~5,200 texts: UI, skills, items, missions,
+shop, events, tutorials; the story is not included) plus its `glossary.tsv` of names and terms.
+Corrections and new languages are welcome as pull requests in the same format (see below).
 
 ### Choosing the fallback
 

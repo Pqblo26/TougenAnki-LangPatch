@@ -1,0 +1,16 @@
+{
+ "shop_ui_trigger_title": "Almacén secreto de suministros",
+ "shop_ui_trigger_time_remaining": "¡Quedan {0} h {1} min!",
+ "shop_main_menu_iap_trigger": "Almacén secreto de suministros",
+ "shop_ui_trigger_shop": "Almacén secreto de suministros",
+ "shop_package_name_37000101": "Paquete de fin de semana",
+ "shop_package_desc37000101": "Producto que solo se puede comprar el fin de semana.",
+ "shop_package_name_37000102": "Pack de recarga de vitalidad",
+ "shop_package_desc37000102": "Producto disponible tras recargar 6 veces la vitalidad.",
+ "shop_package_name_37000103": "Pack de entrenamiento de novatos",
+ "shop_package_desc37000103": "Producto lleno de objetos útiles para novatos.",
+ "shop_package_name_37000104": "Pack de Despertar de equipo",
+ "shop_package_desc37000104": "Producto útil para despertar equipo.",
+ "shop_package_name_37000105": "Pack de apoyo Instinto/Devastador",
+ "shop_package_desc37000105": "Producto útil para superar Dominio de tipos."
+}

@@ -1,0 +1,17 @@
+{
+ "shop_main_menu_iap_stepup": "Por pasos",
+ "shop_ui_stepup_main_title": "Paquete por pasos de Año Nuevo",
+ "shop_ui_stepup_main_desc": "¡Hemos preparado recompensas especiales de Año Nuevo!\nConsigue grandes ventajas con estos paquetes rebajados.",
+ "shop_ui_stepup_toast_locked_buy": "Compra el producto del paso anterior para desbloquear el siguiente.",
+ "shop_ui_stepup_remaining_time": "Tiempo restante",
+ "shop_ui_stepup_time_format": "{0} d {1:00}:{2:00}",
+ "shop_ui_stepup_free": "GRATIS",
+ "shop_ui_stepup_final": "FINAL",
+ "shop_mail_title_iap_stepup_01": "Entrega del producto STEP_01",
+ "shop_mail_title_iap_stepup_02": "Entrega del producto STEP_02",
+ "shop_mail_title_iap_stepup_03": "Entrega del producto STEP_03",
+ "shop_mail_title_iap_stepup_04": "Entrega del producto STEP_04",
+ "shop_mail_title_iap_stepup_05": "Entrega del producto STEP_05",
+ "shop_mail_title_iap_stepup_06": "Entrega del producto STEP_06",
+ "shop_mail_title_iap_stepup_07": "Entrega del producto STEP_07"
+}

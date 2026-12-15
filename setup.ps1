@@ -22,6 +22,9 @@ $Lang      = Get-Cfg "Lang" $Lang
 $Fallback  = Get-Cfg "Fallback" $Fallback
 $Overrides = Get-Cfg "Overrides" $Overrides
 if (-not $Fallback) { $Fallback = "eng,jpn" }
+# Community translations shipped with this repo (translations\<lang>) fill the gaps of that language
+$bundled = Join-Path $root "translations\$Lang"
+if (-not $Overrides -and $Lang -and (Test-Path $bundled)) { $Overrides = $bundled }
 
 # 1. Game folder
 if (-not $GameDir -or -not (Test-Path (Join-Path $GameDir "Tougenanki.exe"))) {
@@ -45,6 +48,9 @@ if (-not $Lang) {
   $Lang = Read-Host "Language code (e.g. es, eng, fr)"
 }
 if ($langs -notcontains $Lang) { throw "Unknown language: $Lang" }
+$bundled = Join-Path $root "translations\$Lang"
+if (-not $Overrides -and (Test-Path $bundled)) { $Overrides = $bundled }
+if ($Overrides) { Write-Host "Extra translations: $Overrides" }
 Write-Host "Language: $Lang (missing texts: $Fallback)"
 
 # 3. Game must be closed

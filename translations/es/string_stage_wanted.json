@@ -1,0 +1,15 @@
+{
+ "wanted_boss_guide_200001": "Este jefe recibe más daño de los personajes de la facción Oni.",
+ "stage_wanted_samidare_showwarning_02": "Elimina la mejora de Tasa Crít. de Samidare y prepárate para el peligro.",
+ "stage_wanted_yomogi_shownotice_01": "Sube rápido el Medidor de Inferno para frenar a Yomogi.",
+ "stage_wanted_yomogi_shownotice_02": "El Medidor de Inferno de Yomogi ha bajado.",
+ "stage_wanted_yomogi_shownotice_03": "¡Yomogi no ha conseguido aplicar «Destierro»!",
+ "stage_wanted_yomogi_showwarning_01": "Con una habilidad de Inferno puedes bajar el Medidor de Inferno de Yomogi.",
+ "stage_wanted_yomogi_showwarning_02": "Yomogi ha aplicado «Destierro». Usa una habilidad de Inferno para eliminarlo.",
+ "stage_wanted_shiki_shownotice_01": "El punto débil de Shiki es el daño de contraataque. Usa contraataques contra él.",
+ "stage_wanted_shiki_shownotice_02": "¡El contraataque ha bajado el Medidor de Inferno de Shiki!",
+ "stage_wanted_shiki_showwarning_01": "El Medidor de Inferno de Shiki está casi al MÁX. Contraataca para bajarlo.",
+ "stage_wanted_naito_shownotice_01": "El punto débil de Naito es el daño continuo. Aplícale daño continuo.",
+ "stage_wanted_naito_shownotice_02": "¡El daño continuo ha bajado el Medidor de Inferno de Naito!",
+ "stage_wanted_naito_showwarning_01": "El Medidor de Inferno de Naito está casi al MÁX. Usa daño continuo para bajarlo."
+}

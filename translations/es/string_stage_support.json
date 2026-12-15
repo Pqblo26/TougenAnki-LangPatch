@@ -1,0 +1,21 @@
+{
+ "support_area": "Zona {0}-{1}",
+ "support_area_pin": "Zona",
+ "stage_main_title_8010110": "Zona 1-1・Rescate de agentes del Clan Oni",
+ "stage_support_oni_1_notice": "Los enemigos son inmunes al daño continuo y reciben mucho daño de los críticos.",
+ "stage_support_oni_1_7_notice": "Los enemigos son inmunes al daño continuo y apenas reciben daño salvo de los críticos.",
+ "stage_support_oni_2_notice": "Los enemigos infligen daño extra a objetivos sin efectos beneficiosos o con 50 % de HP o menos.",
+ "stage_support_oni_2_7_notice": "Los enemigos infligen mucho daño extra a objetivos con menos de 3 efectos beneficiosos o con 50 % de HP o menos.",
+ "stage_support_oni_3_notice": "Los enemigos son débiles al daño continuo.",
+ "stage_support_oni_3_7_notice": "Los enemigos son débiles al daño continuo y algunos reviven al ser derrotados.",
+ "stage_support_oni_4_notice": "Los enemigos se hacen más fuertes cada vez que reciben un ataque no crítico.",
+ "stage_support_oni_4_7_notice": "Los enemigos se hacen más fuertes cada vez que reciben un ataque no crítico.",
+ "stage_support_momo_1_notice": "Los enemigos son débiles al daño continuo.",
+ "stage_support_momo_1_7_notice": "Los enemigos son débiles al daño continuo; si la Hemorragia dura menos de 3 turnos, sube el ataque de todos ellos.",
+ "stage_support_momo_2_notice": "Los enemigos aplican daño continuo al atacar y algunos también impiden la curación.",
+ "stage_support_momo_2_7_notice": "Los enemigos aplican daño continuo al atacar y algunos van a por los objetivos con más ataque.",
+ "stage_support_momo_3_notice": "Los enemigos de la ronda 2 mantienen una postura defensiva que no se puede eliminar.",
+ "stage_support_momo_3_7_notice": "Los enemigos de la ronda 2 mantienen una postura defensiva potente que no se puede eliminar.",
+ "stage_support_momo_4_notice": "Los enemigos resisten los ataques individuales y son débiles a los ataques a todos.",
+ "stage_support_momo_4_7_notice": "Los enemigos resisten mucho los ataques individuales y son débiles a los ataques a todos."
+}
