@@ -1,0 +1,8 @@
+﻿# TOUGEN ANKI - skins (only you see them, on your PC)
+# One line per swap:   model you have = model you want to see
+# Model names: skins_list.txt (created by setup.bat / skins.bat).
+# Add "icons" at the end to swap the icons too (only if the target is a character or costume with its own icons).
+# Remove a line (or put "#" in front) and run skins.bat again to undo it.
+# Examples (remove the "#" to use them):
+# pc_oni_shiki01 = pc_oni_shiki03                    # Shiki [Rakshasa Academy] looks like Shiki [Enki]
+# pc_momo_yomogi01 = pc_momo_yomogi01_costume01 icons # Yomogi with her "summer jeans" costume

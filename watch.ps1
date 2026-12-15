@@ -24,16 +24,21 @@ $orig   = Join-Path $root "work\original.assets"
 $pat    = Join-Path $root "work\patched.assets"
 $log    = if ($cfg.LogPath) { $cfg.LogPath } else { "$env:USERPROFILE\AppData\LocalLow\Com2us\Tougenanki\Player.log" }
 $trigger = "Patch Status Changed. Checksum"
+$early   = "[Patch][MakePatchList] finished"   # the game compares the files here; after the 2nd one the table bundle is checked
+try { [Diagnostics.Process]::GetCurrentProcess().PriorityClass = "High" } catch {}
 
 # No hashes on purpose (Get-FileHash fails on some PCs): copy, then check the date (Copy-Item keeps it).
-function Put($src, $msg) {
-  try { Copy-Item $src $dest -Force -ErrorAction Stop
-        if ((Get-Item $dest).LastWriteTime -eq (Get-Item $src).LastWriteTime) { Say (Get-Date -Format HH:mm:ss.fff) $msg; return } }
-  catch { Say (Get-Date -Format HH:mm:ss) "ERROR copying:" $_.Exception.Message }
+function Put($src, $msg, [int]$tries = 1) {
+  # tries > 1: keep retrying (every 5 ms) while the game holds the file for a moment
+  for ($i = 1; $i -le $tries; $i++) {
+    try { Copy-Item $src $dest -Force -ErrorAction Stop
+          if ((Get-Item $dest).LastWriteTime -eq (Get-Item $src).LastWriteTime) { Say (Get-Date -Format HH:mm:ss.fff) $msg $(if ($i -gt 1) { "(try $i)" }); return } }
+    catch { if ($i -eq $tries) { Say (Get-Date -Format HH:mm:ss.fff) "ERROR copying:" $_.Exception.Message } else { Start-Sleep -Milliseconds 5 } }
+  }
 }
 
 $startedAt = Get-Date
-$running = $false; $done = $false; $updated = $false; $pos = 0L; $tail = ""
+$running = $false; $done = $false; $updated = $false; $pos = 0L; $tail = ""; $mpl = 0
 Say "Watching ($($cfg.Lang)). Start the game whenever you want."
 if (Test-Path $dest) { Put $orig "Original in place (game closed)." }
 while ($true) {
@@ -57,7 +62,7 @@ while ($true) {
   }
   if (-not $running) {
     # About 30 s pass before the check: plenty of time to put the original back
-    $running = $true; $t0 = Get-Date; $pos = 0L; $tail = ""
+    $running = $true; $t0 = Get-Date; $pos = 0L; $tail = ""; $mpl = 0
     Say (Get-Date -Format HH:mm:ss) "Game detected."
     Put $orig "Original in place."
     Say (Get-Date -Format HH:mm:ss) "Waiting for the file check..."
@@ -74,9 +79,10 @@ while ($true) {
   } catch { $new = "" }
   $text = $tail + $new
   if ($text -match "(Deleted existing file|Download file).*gamedata@table") { $updated = $true }   # the game is downloading new tables
-  if ($text.Contains($trigger)) {
+  $mpl += ([regex]::Matches($new, [regex]::Escape($early))).Count
+  if ($mpl -ge 2 -or $text.Contains($trigger)) {
     if ($updated) { Say (Get-Date -Format HH:mm:ss) "Game update detected: this session stays in Japanese. Close the game to rebuild the patch." }
-    else { Put $pat "Translation in place." }
+    else { Put $pat "Translation in place." 400 }
     $done = $true
   }
   $tail = if ($text.Length -gt 300) { $text.Substring($text.Length - 300) } else { $text }
