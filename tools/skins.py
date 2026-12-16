@@ -125,8 +125,8 @@ def cmd_apply(src, dst, skins_txt, size_of=None):
     # Same exact size as the input (zero padding + total size fixed in the header), like the tested language patch.
     target = max(os.path.getsize(src), os.path.getsize(size_of) if size_of else 0)
     out = bytearray(env.file.save(packer=(0x43, 3)))
-    if len(out) > target:
-        sys.exit(f"ERROR: the result ({len(out)}) is bigger than the original ({target}). Nothing written.")
+    if len(out) > target:   # a bigger file is fine: the game accepts it (tested after the 16 Dec update)
+        target = len(out)
     pos = out.index(b"\0", out.index(b"\0", 12) + 1) + 1
     out += b"\0" * (target - len(out))
     out[pos:pos + 8] = struct.pack(">q", target)
