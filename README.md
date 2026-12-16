@@ -27,8 +27,7 @@ Nothing is injected into the game process and no game executable is modified.
 ## ⚠️ Risks
 
 - This is an online game with an anti-cheat (ACE) and its own protection. Changing game files may break
-  the terms of service, and **a ban is possible**. Try it with a secondary account first.
-- **Link your account** (Hive, Google, etc.) before you play with the patch.
+  the terms of service, and **a ban is possible** but unlikely.
 - Use it at your own risk.
 
 ## Requirements
