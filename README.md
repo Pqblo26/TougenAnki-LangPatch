@@ -19,12 +19,12 @@ The Japanese client already contains the text tables of 12 languages, as plain J
    original again if it was changed. Once that check is over it does not look again.
    So `watch` keeps the original file in place during the check, swaps in the translated one right when it
    ends (it reads the game's `Player.log`), and puts the original back when you close the game.
-3. When the game updates its texts, `watch` notices the download and rebuilds the patch automatically
-   when you close the game.
+3. When the game updates its texts, `watch` sees that the file is no longer its own (the game downloaded it),
+   leaves it alone and rebuilds the patch when you close the game. That session runs untranslated; the next one is translated.
 
 Nothing is injected into the game process and no game executable is modified.
 
-Tested on DMM GAMES with version 113550 (December 2026).
+Tested on DMM GAMES with version 113766 (December 2026).
 
 ## ⚠️ Risks
 

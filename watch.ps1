@@ -37,23 +37,33 @@ function Put($src, $msg, [int]$tries = 1) {
   }
 }
 
+# Is the file in the game folder one of ours (original or patched)? If not, the game downloaded a new one (update).
+function Known { if (-not (Test-Path $dest)) { return $true }
+  $t = (Get-Item $dest).LastWriteTime; return ($t -eq (Get-Item $orig).LastWriteTime -or $t -eq (Get-Item $pat).LastWriteTime) }
+function Rebuild {
+  Say "The game downloaded new texts: rebuilding the patch..."
+  $setup = Join-Path $root "setup.ps1"
+  # Through Say so the log stays UTF-8 (a plain *>> writes UTF-16 into it)
+  if ($Hidden) { & powershell -NoProfile -ExecutionPolicy Bypass -File $setup -Auto *>&1 | ForEach-Object { Say "$_" } }
+  else { & powershell -NoProfile -ExecutionPolicy Bypass -File $setup -Auto }
+  Say "Rebuilt. Next launch will be translated."
+}
+
 $startedAt = Get-Date
-$running = $false; $done = $false; $updated = $false; $pos = 0L; $tail = ""; $mpl = 0
+$running = $false; $done = $false; $updated = $false; $pos = 0L; $tail = ""; $mpl = 0; $cnt = 0
 Say "Watching ($($cfg.Lang)). Start the game whenever you want."
-if (Test-Path $dest) { Put $orig "Original in place (game closed)." }
+if (Test-Path $dest) {
+  if (-not (Known) -and -not (Get-Process | Where-Object { $_.ProcessName -match "^tougenanki$" })) { Rebuild }
+  elseif (Known) { Put $orig "Original in place (game closed)." }
+}
 while ($true) {
   # The anti-cheat hides the game's path and start time, so look it up by name
   $proc = Get-Process | Where-Object { $_.ProcessName -match "^tougenanki$" }
   if (-not $proc) {
     if ($running) {
       Say (Get-Date -Format HH:mm:ss) "Game closed."; $running = $false; Start-Sleep 2
-      if ($updated) {
-        Say "The game downloaded new texts: rebuilding the patch..."
-        $setup = Join-Path $root "setup.ps1"
-        if ($Hidden) { & powershell -NoProfile -ExecutionPolicy Bypass -File $setup -Auto *>> $logOut }
-        else { & powershell -NoProfile -ExecutionPolicy Bypass -File $setup -Auto }
-        Say "Rebuilt. Next launch will be translated."
-      } else { Put $orig "Original restored." }
+      if (-not (Known)) { $updated = $true }   # the file is not ours any more: the game downloaded a new one
+      if ($updated) { Rebuild } else { Put $orig "Original restored." }
       if ($Once) { exit 0 }
     }
     $done = $false; $updated = $false
@@ -62,10 +72,10 @@ while ($true) {
   }
   if (-not $running) {
     # About 30 s pass before the check: plenty of time to put the original back
-    $running = $true; $t0 = Get-Date; $pos = 0L; $tail = ""; $mpl = 0
+    $running = $true; $t0 = Get-Date; $pos = 0L; $tail = ""; $mpl = 0; $cnt = 0
     Say (Get-Date -Format HH:mm:ss) "Game detected."
-    Put $orig "Original in place."
-    Say (Get-Date -Format HH:mm:ss) "Waiting for the file check..."
+    if (Known) { Put $orig "Original in place."; Say (Get-Date -Format HH:mm:ss) "Waiting for the file check..." }
+    else { $updated = $true; $done = $true; Say (Get-Date -Format HH:mm:ss) "The game has a newer table than the patch: this session stays in Japanese. Close the game to rebuild the patch." }
   }
   if ($done) { Start-Sleep -Milliseconds 500; continue }
   # Only the new log (written after the game started) counts
@@ -80,7 +90,9 @@ while ($true) {
   $text = $tail + $new
   if ($text -match "(Deleted existing file|Download file).*gamedata@table") { $updated = $true }   # the game is downloading new tables
   $mpl += ([regex]::Matches($new, [regex]::Escape($early))).Count
-  if ($mpl -ge 2 -or $text.Contains($trigger)) {
+  foreach ($m in [regex]::Matches($new, "result count : (\d+)")) { $cnt += [int]$m.Groups[1].Value }   # files the game will download
+  # Early swap only when nothing is going to be downloaded; otherwise wait for "Checksum" (after the download)
+  if (($mpl -ge 2 -and $cnt -eq 0) -or $text.Contains($trigger)) {
     if ($updated) { Say (Get-Date -Format HH:mm:ss) "Game update detected: this session stays in Japanese. Close the game to rebuild the patch." }
     else { Put $pat "Translation in place." 400 }
     $done = $true
