@@ -102,6 +102,12 @@ if (Test-Path $skinsPy) {
     if ($LASTEXITCODE -ne 0) { Write-Host "SKINS: error (see above). Building without skins."; Copy-Item $noSk (Join-Path $work "patched.new") -Force }
   }
 }
+# Keep the previous original (only when the game really changed it) so update-translations can list new and changed texts
+$prevO = Join-Path $work "original.assets"
+if (Test-Path $prevO) {
+  Py -c "import filecmp,sys; sys.exit(0 if filecmp.cmp(sys.argv[1], sys.argv[2], shallow=False) else 1)" $prevO (Join-Path $work "original.new")
+  if ($LASTEXITCODE -eq 1) { Copy-Item $prevO (Join-Path $work "original.prev.assets") -Force }
+}
 Move-Item (Join-Path $work "original.new") (Join-Path $work "original.assets") -Force -ErrorAction Stop
 Move-Item (Join-Path $work "patched.new")  (Join-Path $work "patched.assets") -Force -ErrorAction Stop
 

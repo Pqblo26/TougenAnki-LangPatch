@@ -16,18 +16,19 @@ El cliente japonés ya trae las tablas de texto de 12 idiomas, en JSON sin cifra
 1. `setup` copia el idioma que elijas en el hueco de `jpn`. Donde ese idioma aún no tiene texto, usa los
    idiomas de respaldo (por defecto, inglés y luego japonés). El resultado es un bundle nuevo en `work/`.
 2. En cada arranque, el juego compara ese bundle con el catálogo del servidor (xxHash64) y, si se ha cambiado,
-   vuelve a bajar el original. Después del paso `Patch Status Changed. Checksum` ya no lo comprueba más.
-   Por eso `watch` deja el original durante la comprobación, pone el traducido justo en ese momento
+   vuelve a bajar el original. Cuando termina esa comprobación ya no vuelve a mirarlo.
+   Por eso `watch` deja el original durante la comprobación, pone el traducido justo al terminar
    (leyendo el `Player.log` del juego) y vuelve a dejar el original al cerrar el juego.
 3. Cuando el juego actualiza sus textos, `watch` detecta la descarga y regenera el parche solo al cerrar el juego.
 
 No se inyecta nada en el proceso del juego ni se modifica ningún ejecutable.
 
+Probado en DMM GAMES con la versión 113550 (diciembre de 2026).
+
 ## ⚠️ Riesgos
 
 - Es un juego online con anticheat (ACE) y protección propia. Cambiar archivos del juego puede ir contra
-  las condiciones de uso y **puede haber baneo**. Pruébalo primero con una cuenta secundaria.
-- **Vincula tu cuenta** (Hive, Google, etc.) antes de jugar con el parche.
+  las condiciones de uso y **puede haber baneo**, aunque es poco probable.
 - Úsalo bajo tu responsabilidad.
 
 ## Requisitos
@@ -112,9 +113,19 @@ Para ver las cifras actuales: `python tools\build_bundle.py stats work\original.
 ### Traducciones fan incluidas
 
 `translations/<idioma>/` contiene traducciones extra hechas para este proyecto. `setup` las usa solas cuando
-eliges ese idioma. Ahora mismo: **español** (`translations/es`, ~5.200 textos: interfaz, habilidades, objetos,
-misiones, tienda, eventos y tutoriales; la historia no está) y su `glossary.tsv` con nombres y términos.
-Se aceptan correcciones e idiomas nuevos como pull request con el mismo formato (ver abajo).
+eliges ese idioma. Ahora mismo: **español** (`translations/es`).
+
+- 5.243 textos que el juego aún no tenía en español: interfaz, habilidades y estados, objetos, misiones,
+  tienda y gacha, pase, eventos, tutoriales, ayuda y consejos de las pantallas de carga.
+- Falta la historia: mensajería, charlas diarias, perfiles y voces de los personajes, descripciones de las
+  fotocartas y resúmenes de los episodios. Ahí se ve el español oficial donde lo hay y, si no, el respaldo.
+- `glossary.tsv` fija nombres y términos: nombres de personajes como en el español oficial del juego
+  (nombre y apellido, `ô`/`û` para las vocales largas), `HP`, `Relevo`, `Rango` (ティア), `Comodín`, `Aturdimiento`...
+- Cada archivo es `{"clave": "texto"}` y se llama como la tabla del juego.
+
+Se aceptan correcciones e idiomas nuevos como pull request con el mismo formato (ver abajo). Antes de
+enviarlos, compruébalos: `python tools\build_bundle.py check work\original.assets translations\es`
+(avisa si falta o sobra alguna etiqueta o marcador, o si queda texto en japonés).
 
 ### Elegir el respaldo
 
@@ -147,6 +158,35 @@ Puedes añadir un idioma que el juego no tiene (catalán, gallego, ruso...) o re
 Los archivos se llaman como las tablas del juego (`string_skill_battle.json`, `string_item.json`,
 `string_common.json`...), así que puedes empezar por lo más importante (interfaz, habilidades, objetos).
 
+## Mantener la traducción al día tras una actualización
+
+Cuando el juego se actualiza, el vigilante regenera el parche solo: lo que ya estaba traducido se conserva
+(las traducciones van por clave) y los textos nuevos salen en el idioma de respaldo. Para traducir solo lo nuevo:
+
+1. Con el juego cerrado, ejecuta **`update-translations.bat`**. Crea la carpeta `todo\` con un JSON por tabla
+   que solo lleva lo que falta, marcado con `"status"`:
+   - `new`: texto que ha llegado con la actualización.
+   - `changed`: ha cambiado el japonés de un texto que ya tenías traducido. Lleva el japonés de antes
+     (`jpn_before`), el nuevo (`jpn`) y tu traducción, para que la revises.
+   - `missing`: lo que ya estaba sin traducir de antes.
+
+   También lleva el inglés (`eng`) como referencia. Para dejar fuera tablas, por ejemplo la historia:
+   `update-translations.bat -Skip messenger,scenario`
+2. Rellena o corrige `"translation"`. Lo que dejes vacío se ignora.
+3. Ejecuta **`update-translations.bat -Merge`**: copia lo que has rellenado a tu carpeta de traducciones
+   (la de `Overrides` en `config.json`, o `translations\<idioma>`), comprueba etiquetas y marcadores y vuelve
+   a generar el parche.
+
+Cada vez que el juego cambia las tablas, `setup` guarda las anteriores en `work\original.prev.assets`; con ellas
+se distinguen `new` y `changed`. La primera vez solo verás `missing`.
+
+Lo mismo a mano:
+```
+python tools\build_bundle.py todo  work\original.assets todo --lang es --overrides translations\es --old work\original.prev.assets
+python tools\build_bundle.py merge todo translations\es
+python tools\build_bundle.py check work\original.assets translations\es
+```
+
 ## Para quien quiera adaptarlo a otros juegos
 
 - Motor: Unity 6000.3.22f1, IL2CPP. Los bundles llevan la versión de Unity borrada (`0.0.0`), así que UnityPy
@@ -155,8 +195,29 @@ Los archivos se llaman como las tablas del juego (`string_skill_battle.json`, `s
   `patch.standalonewindows64.json` con un xxHash64 del archivo completo por bundle; `MakePatchList` → descarga →
   `Checksum` → carga.
 - El bundle de tablas se lee poco a poco después de abrirlo: si se cambia entonces, Unity dice
-  `file is corrupted`. El cambio tiene que hacerse entre `Checksum` y la carga.
+  `file is corrupted`. El cambio tiene que hacerse entre la comprobación y la carga, y todo el tramo
+  `Checksum` → carga pasa en el mismo segundo. `watch` cambia el archivo al ver el 2.º
+  `[Patch][MakePatchList] finished` (el 1.º es el de los recursos y el 2.º el de los datos), reintenta la copia
+  cada 5 ms si el juego lo tiene bloqueado un instante y se pone en prioridad alta.
+- Las skins cambian el campo `character_model` de `character_costume.json` (trajes) y `character_base_battle.json`
+  (personajes) en el mismo bundle; los modelos están en `character_pc@<personaje>`.
 - El anticheat protege el proceso: `Get-Process` no puede leer su ruta ni su hora de inicio.
+
+## Archivos
+
+| Archivo | Para qué sirve |
+|---|---|
+| `setup.bat` | Crea el parche en `work\` (y lo vuelve a crear con `-Auto` tras una actualización) |
+| `watch.bat` | Vigilante: pone el parche en el momento justo y deja el original al cerrar |
+| `autostart-on.bat` / `autostart-off.bat` | Arrancar el vigilante solo al abrir el juego (evento de Windows) |
+| `restore.bat` | Vuelve a poner el archivo original del juego |
+| `skins.bat` / `remove-skins.bat` / `skins.txt` | Skins opcionales |
+| `update-translations.bat` | Traducir lo nuevo tras una actualización |
+| `tools\build_bundle.py` | `stats`, `dump`, `build`, `todo`, `merge`, `check` |
+| `tools\skins.py` | Lista y aplica las skins |
+| `translations\<idioma>\` | Traducciones fan incluidas y su glosario |
+
+Lo que se crea en tu PC (`config.json`, `work\`, `pylib\`, `todo\`, `watch.log`, `skins_list.txt`) no se sube al repositorio.
 
 ## Créditos
 
