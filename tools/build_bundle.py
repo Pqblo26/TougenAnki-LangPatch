@@ -12,6 +12,12 @@ Examples:
   python build_bundle.py build  original.assets patched.assets --lang es --fallback eng,jpn
   python build_bundle.py dump   original.assets out_dir --lang eng
   python build_bundle.py build  original.assets patched.assets --lang eng --overrides my_translation/
+
+After a game update (maintenance):
+  python build_bundle.py todo   original.assets todo --lang es --overrides translations/es --old original.prev.assets
+  (fill "translation" in todo/*.json)
+  python build_bundle.py merge  todo translations/es
+  python build_bundle.py check  original.assets translations/es
 """
 import argparse, json, os, re, sys, warnings
 
@@ -178,6 +184,111 @@ def cmd_build(a):
     print("Written:", a.out)
 
 
+# Tags, placeholders and line breaks that a translation must keep: {0}, <color=...>, %s, \\n
+TOKEN = re.compile(r"\{[^}]*\}|<[\x21-\x7e][^>　-鿿]*>|%[sd]")
+KANA = re.compile(r"[ぁ-んァ-ン]")
+
+
+def write_json(path, data):
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=1)
+
+
+def skipped(name, skip):
+    return any(s and s in name for s in skip)
+
+
+def cmd_todo(a):
+    """Texts that still fall back (no official text in --lang and no override), and, with --old,
+    overrides whose Japanese text changed in the update. One JSON per table, same format as `dump`."""
+    _, tables = load(a.src, a.unity_version)
+    old = load(a.old, a.unity_version)[1] if a.old else None
+    overrides = load_overrides(a.overrides)
+    skip = [s.strip() for s in (a.skip or "").split(",")]
+    os.makedirs(a.out, exist_ok=True)
+    for f in os.listdir(a.out):   # start clean: old to-do files would be merged twice
+        if f.endswith(".json"):
+            os.remove(os.path.join(a.out, f))
+    counts = {"new": 0, "missing": 0, "changed": 0}
+    for (lang, name), obj in sorted(tables.items()):
+        if lang != TARGET or skipped(name, skip):
+            continue
+        ja = keymap(obj, TARGET)
+        off = keymap(tables[(a.lang, name)], a.lang) if (a.lang, name) in tables else {}
+        ref = keymap(tables[("eng", name)], "eng") if a.lang != "eng" and ("eng", name) in tables else {}
+        oja = keymap(old[(TARGET, name)], TARGET) if old and (TARGET, name) in old else None
+        ov = overrides.get(name, {})
+        rows = {}
+        for k, j in ja.items():
+            mine = ov.get(k) if isinstance(ov.get(k), str) and ov[k].strip() else None
+            if mine:
+                if oja is not None and k in oja and oja[k] != j:
+                    rows[k] = {"status": "changed", "jpn_before": oja[k], "jpn": j, "eng": ref.get(k), "translation": mine}
+                    counts["changed"] += 1
+                continue
+            if k in off:
+                continue
+            status = "new" if oja is not None and k not in oja else "missing"
+            rows[k] = {"status": status, "jpn": j, "eng": ref.get(k), "translation": ""}
+            counts[status] += 1
+        if rows:
+            write_json(os.path.join(a.out, name), rows)
+    print(f"To translate: {counts['new']} new, {counts['missing']} missing from before; "
+          f"{counts['changed']} of yours to review (Japanese changed). Files in {a.out}")
+
+
+def cmd_merge(a):
+    """Copies the filled "translation" fields of a to-do (or dump) folder into an overrides folder."""
+    os.makedirs(a.overrides, exist_ok=True)
+    added = changed = 0
+    for f in sorted(os.listdir(a.todo)):
+        if not f.endswith(".json"):
+            continue
+        with open(os.path.join(a.todo, f), encoding="utf-8-sig") as fh:
+            todo = json.load(fh)
+        path = os.path.join(a.overrides, f)
+        cur = {}
+        if os.path.exists(path):
+            with open(path, encoding="utf-8-sig") as fh:
+                cur = json.load(fh)
+        n0 = len(cur); edits = 0
+        for k, v in todo.items():
+            t = v.get("translation") if isinstance(v, dict) else v
+            if isinstance(t, str) and t.strip() and cur.get(k) != t:
+                edits += k in cur
+                cur[k] = t
+        if len(cur) != n0 or edits:
+            write_json(path, cur)
+            added += len(cur) - n0; changed += edits
+    print(f"Merged into {a.overrides}: {added} new, {changed} updated.")
+
+
+def cmd_check(a):
+    """Checks an overrides folder against the Japanese text: same tags/placeholders, no Japanese left."""
+    _, tables = load(a.src, a.unity_version)
+    overrides = load_overrides(a.overrides)
+    bad = total = 0
+    for name, ov in sorted(overrides.items()):
+        ja = keymap(tables[(TARGET, name)], TARGET) if (TARGET, name) in tables else {}
+        for k, t in ov.items():
+            if not isinstance(t, str) or not t.strip():
+                continue
+            total += 1
+            if k not in ja:
+                continue   # key gone from the game: harmless
+            src = ja[k]
+            problem = None
+            if sorted(TOKEN.findall(src)) != sorted(TOKEN.findall(t)):
+                problem = "tags/placeholders differ"
+            elif KANA.search(t):
+                problem = "Japanese left in the translation"
+            if problem:
+                bad += 1
+                print(f"{name} {k}: {problem}\n   jpn: {src!r}\n   you: {t!r}")
+    print(f"{total} translations checked, {bad} problems.")
+    sys.exit(1 if bad else 0)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--unity-version", default=DEFAULT_UNITY)
@@ -189,8 +300,19 @@ def main():
     b.add_argument("--lang", required=True, help="language to show: " + ", ".join(LANGS))
     b.add_argument("--fallback", default="eng,jpn", help="languages used, in order, where --lang has no text")
     b.add_argument("--overrides", help="folder with <table>.json files {key: text} (your own translations)")
+    t = sub.add_parser("todo", help="export what is still untranslated (and, with --old, what changed in an update)")
+    t.add_argument("src"); t.add_argument("out")
+    t.add_argument("--lang", required=True)
+    t.add_argument("--overrides", help="your translations folder")
+    t.add_argument("--old", help="the previous original bundle, to find new and changed texts")
+    t.add_argument("--skip", help="comma list of table name parts to leave out (e.g. messenger,scenario)")
+    m = sub.add_parser("merge", help="copy the filled translations of a todo/dump folder into an overrides folder")
+    m.add_argument("todo"); m.add_argument("overrides")
+    c = sub.add_parser("check", help="check an overrides folder against the Japanese (tags, placeholders)")
+    c.add_argument("src"); c.add_argument("overrides")
     a = ap.parse_args()
-    {"stats": cmd_stats, "dump": cmd_dump, "build": cmd_build}[a.cmd](a)
+    {"stats": cmd_stats, "dump": cmd_dump, "build": cmd_build,
+     "todo": cmd_todo, "merge": cmd_merge, "check": cmd_check}[a.cmd](a)
 
 
 if __name__ == "__main__":

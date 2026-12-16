@@ -16,13 +16,15 @@ The Japanese client already contains the text tables of 12 languages, as plain J
 1. `setup` copies the language you pick into the `jpn` slot. Where that language has no text yet,
    it uses the fallback languages (English, then Japanese by default). The result is a new bundle in `work/`.
 2. On every launch, the game compares that bundle with the server catalog (xxHash64) and downloads the
-   original again if it was changed. After the `Patch Status Changed. Checksum` step it does not check again.
-   So `watch` keeps the original file in place during the check, swaps in the translated one at that exact
-   moment (it reads the game's `Player.log`), and puts the original back when you close the game.
+   original again if it was changed. Once that check is over it does not look again.
+   So `watch` keeps the original file in place during the check, swaps in the translated one right when it
+   ends (it reads the game's `Player.log`), and puts the original back when you close the game.
 3. When the game updates its texts, `watch` notices the download and rebuilds the patch automatically
    when you close the game.
 
 Nothing is injected into the game process and no game executable is modified.
+
+Tested on DMM GAMES with version 113550 (December 2026).
 
 ## ⚠️ Risks
 
@@ -112,9 +114,19 @@ To see the current numbers: `python tools\build_bundle.py stats work\original.as
 ### Fan translations included
 
 `translations/<language>/` holds extra translations made for this project. `setup` uses them automatically
-when you pick that language. Right now: **Spanish** (`translations/es`, ~5,200 texts: UI, skills, items, missions,
-shop, events, tutorials; the story is not included) plus its `glossary.tsv` of names and terms.
-Corrections and new languages are welcome as pull requests in the same format (see below).
+when you pick that language. Right now: **Spanish** (`translations/es`).
+
+- 5,243 texts the game did not have in Spanish yet: UI, skills and status effects, items, missions,
+  shop and gacha, pass, events, tutorials, help and loading-screen tips.
+- The story is not included: messenger, daily talks, character profiles and voice lines, photo card
+  descriptions and episode summaries. Those show the official Spanish where it exists, otherwise the fallback.
+- `glossary.tsv` fixes names and terms: character names as in the game's official Spanish (given name first,
+  `ô`/`û` for long vowels), `HP`, `Relevo`, `Rango` (ティア), `Comodín`, `Aturdimiento`...
+- Each file is `{"key": "text"}`, named after the game table.
+
+Corrections and new languages are welcome as pull requests in the same format (see below). Check them before
+sending: `python tools\build_bundle.py check work\original.assets translations\es`
+(it reports missing or extra tags and placeholders, and Japanese left in a translation).
 
 ### Choosing the fallback
 
@@ -147,6 +159,34 @@ You can add a language the game does not have (Catalan, Galician, Russian...) or
 Files are named after the game tables (`string_skill_battle.json`, `string_item.json`, `string_common.json`...),
 so you can start with the ones that matter most (UI, skills, items).
 
+## Keeping a translation up to date after a game update
+
+When the game updates, the watcher rebuilds the patch by itself: what was already translated is kept
+(translations go by key) and new texts show the fallback language. To translate only what is new:
+
+1. With the game closed, run **`update-translations.bat`**. It creates a `todo\` folder with one JSON per table
+   holding only what is left, tagged with `"status"`:
+   - `new`: text that came with the update.
+   - `changed`: the Japanese of a text you had already translated changed. It carries the old Japanese
+     (`jpn_before`), the new one (`jpn`) and your translation, so you can review it.
+   - `missing`: what was already untranslated before.
+
+   It also has the English (`eng`) for reference. To leave tables out, for example the story:
+   `update-translations.bat -Skip messenger,scenario`
+2. Fill in or fix `"translation"`. Empty ones are ignored.
+3. Run **`update-translations.bat -Merge`**: it copies what you filled in into your translations folder
+   (`Overrides` in `config.json`, or `translations\<language>`), checks tags and placeholders and rebuilds the patch.
+
+Every time the game changes its tables, `setup` keeps the previous ones as `work\original.prev.assets`;
+that is what tells `new` and `changed` apart. The first time you will only see `missing`.
+
+The same by hand:
+```
+python tools\build_bundle.py todo  work\original.assets todo --lang es --overrides translations\es --old work\original.prev.assets
+python tools\build_bundle.py merge todo translations\es
+python tools\build_bundle.py check work\original.assets translations\es
+```
+
 ## For people adapting this to other games
 
 - Engine: Unity 6000.3.22f1, IL2CPP. The bundles have their Unity version stripped (`0.0.0`), so UnityPy needs
@@ -154,8 +194,29 @@ so you can start with the ones that matter most (UI, skills, items).
 - Patch system: `StreamingAssets/patches/` overrides `bundles/`. Catalog `patch.standalonewindows64.json`
   with an xxHash64 of the whole file per bundle; `MakePatchList` → download → `Checksum` → load.
 - The table bundle is read lazily after it is opened: swapping it after that makes Unity report
-  `file is corrupted`. The swap has to happen between `Checksum` and the load.
+  `file is corrupted`. The swap has to happen between the check and the load, and the whole
+  `Checksum` → load stretch happens within one second. `watch` swaps the file when it sees the 2nd
+  `[Patch][MakePatchList] finished` (the 1st is for resources, the 2nd for data), retries the copy every 5 ms
+  if the game holds the file for a moment, and runs at high priority.
+- Skins change the `character_model` field of `character_costume.json` (costumes) and `character_base_battle.json`
+  (characters) in the same bundle; the models live in `character_pc@<character>`.
 - The process is protected by the anti-cheat: `Get-Process` cannot read its path or start time.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `setup.bat` | Builds the patch in `work\` (and rebuilds it with `-Auto` after an update) |
+| `watch.bat` | Watcher: swaps the patch in at the right moment and puts the original back on close |
+| `autostart-on.bat` / `autostart-off.bat` | Start the watcher only when the game starts (Windows event) |
+| `restore.bat` | Puts the game's original file back |
+| `skins.bat` / `remove-skins.bat` / `skins.txt` | Optional skins |
+| `update-translations.bat` | Translate what is new after an update |
+| `tools\build_bundle.py` | `stats`, `dump`, `build`, `todo`, `merge`, `check` |
+| `tools\skins.py` | Lists and applies skins |
+| `translations\<language>\` | Bundled fan translations and their glossary |
+
+What gets created on your PC (`config.json`, `work\`, `pylib\`, `todo\`, `watch.log`, `skins_list.txt`) is not uploaded.
 
 ## Credits
 
