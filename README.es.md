@@ -19,11 +19,11 @@ El cliente japonés ya trae las tablas de texto de 12 idiomas, en JSON sin cifra
    vuelve a bajar el original. Cuando termina esa comprobación ya no vuelve a mirarlo.
    Por eso `watch` deja el original durante la comprobación, pone el traducido justo al terminar
    (leyendo el `Player.log` del juego) y vuelve a dejar el original al cerrar el juego.
-3. Cuando el juego actualiza sus textos, `watch` detecta la descarga y regenera el parche solo al cerrar el juego.
+3. Cuando el juego actualiza sus textos, `watch` detecta que el archivo ya no es suyo (lo ha descargado el juego), no lo pisa y regenera el parche solo al cerrar el juego. Esa partida sale en el idioma original; la siguiente, ya traducida.
 
 No se inyecta nada en el proceso del juego ni se modifica ningún ejecutable.
 
-Probado en DMM GAMES con la versión 113550 (diciembre de 2026).
+Probado en DMM GAMES con la versión 113766 (diciembre de 2026).
 
 ## ⚠️ Riesgos
 
